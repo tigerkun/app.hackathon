@@ -47,7 +47,7 @@ describe('Reddit-Style Community Reporting & Consensus System', () => {
     t = await startTestServer();
     const admin = await registerAndVerify(0, { role: 'admin' });
     adminToken = admin.token;
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= 10; i++) {
       users.push(await registerAndVerify(i));
     }
   });
@@ -122,8 +122,9 @@ describe('Reddit-Style Community Reporting & Consensus System', () => {
     assert.equal(created.status, 201);
     const reportId = created.body.data.id;
 
-    // 4 confirm, 1 decline = 5 votes (80% confirm >= 70% = 7:3 threshold)
-    for (let i = 0; i < 4; i++) {
+    // 8 confirm, 2 decline = 10 votes (80% confirm >= 70% = 7:3 threshold,
+    // quorum minimum 10 supporters per user directive)
+    for (let i = 0; i < 8; i++) {
       const v = await t.request(`/api/v1/reports/${reportId}/vote`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${users[i].token}` },
@@ -132,9 +133,15 @@ describe('Reddit-Style Community Reporting & Consensus System', () => {
       assert.equal(v.status, 200);
     }
 
+    const decline1 = await t.request(`/api/v1/reports/${reportId}/vote`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${users[8].token}` },
+      body: { vote: 'decline' }
+    });
+    assert.equal(decline1.status, 200);
     const finalVote = await t.request(`/api/v1/reports/${reportId}/vote`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${users[4].token}` },
+      headers: { Authorization: `Bearer ${users[9].token}` },
       body: { vote: 'decline' }
     });
     assert.equal(finalVote.status, 200);

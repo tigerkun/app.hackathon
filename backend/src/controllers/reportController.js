@@ -15,7 +15,7 @@ const REPORT_FRESHNESS_WINDOW_MS = 24 * 60 * 60 * 1000;
 const UNVERIFIED_STATUSES = new Set(['pending', 'under_investigation']);
 const CONSENSUS_VERIFY_RATIO = 0.7;
 const CONSENSUS_REJECT_RATIO = 0.3;
-const MIN_CONSENSUS_QUORUM = 5;
+const MIN_CONSENSUS_QUORUM = 10;
 const MAX_CONSENSUS_QUORUM = 25;
 
 function isPrivilegedUser(user) {

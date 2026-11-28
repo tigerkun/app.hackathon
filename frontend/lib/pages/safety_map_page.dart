@@ -1519,6 +1519,12 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
             const SizedBox(height: 8),
             Text(item.address!, style: const TextStyle(fontSize: 12, color: Colors.white70, height: 1.3)),
           ],
+          // M-votes: up/down arrows ON the alert itself (Reddit-style) —
+          // the user should not need to open the thread sheet to vote.
+          if (item.isHazardReport) ...[
+            const SizedBox(height: 10),
+            _DetailsVoteRow(item: item),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
@@ -1693,6 +1699,136 @@ class _PointerTailPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Compact Reddit-style vote row for the map's alert details card.
+/// Optimistic tally + honest server-error feedback; guests get the
+/// sign-in prompt; the backend still rejects self-votes (CANNOT_VOTE_OWN_REPORT).
+class _DetailsVoteRow extends StatefulWidget {
+  final _MapPinItem item;
+  const _DetailsVoteRow({required this.item});
+
+  @override
+  State<_DetailsVoteRow> createState() => _DetailsVoteRowState();
+}
+
+class _DetailsVoteRowState extends State<_DetailsVoteRow> {
+  late int _up = widget.item.upvotes;
+  late int _down = widget.item.downvotes;
+  String? _myVote;
+  bool _busy = false;
+
+  Future<void> _cast(String vote) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final auth = AuthService.instance;
+    if (!auth.isAuthenticated) {
+      if (mounted) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(const SnackBar(
+          content: Text("Sign in with a verified account to upvote or downvote."),
+          backgroundColor: Colors.amber,
+        ));
+      }
+      return;
+    }
+    final result = await auth.voteReport(reportId: widget.item.id, vote: vote);
+    if (!mounted) return;
+    if (result != null) {
+      setState(() {
+        final wasMine = _myVote;
+        if (wasMine == vote) {
+          // switch toggle: counts adjust on refresh; keep optimistic simple
+        } else if (wasMine == null) {
+          if (vote == 'confirm') _up++; else _down++;
+        } else {
+          if (vote == 'confirm') { _up++; _down = (_down - 1).clamp(0, 1 << 31); }
+          else { _down++; _up = (_up - 1).clamp(0, 1 << 31); }
+        }
+        _myVote = vote;
+        _busy = false;
+      });
+    } else {
+      setState(() => _busy = false);
+      messenger.showSnackBar(SnackBar(
+        content: Text(auth.lastVoteError ?? "Vote could not be recorded."),
+        backgroundColor: Colors.redAccent,
+      ));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _VoteArrow(
+          icon: Icons.arrow_upward_rounded,
+          color: _myVote == 'confirm' ? AppColors.teal : Colors.white60,
+          count: _up,
+          active: _myVote == 'confirm',
+          busy: _busy,
+          onTap: () => _cast('confirm'),
+        ),
+        const SizedBox(width: 14),
+        _VoteArrow(
+          icon: Icons.arrow_downward_rounded,
+          color: _myVote == 'decline' ? Colors.redAccent : Colors.white60,
+          count: _down,
+          active: _myVote == 'decline',
+          busy: _busy,
+          onTap: () => _cast('decline'),
+        ),
+        const SizedBox(width: 10),
+        Text(
+          "\$_up confirms • 7:3 ratio • min 10 supporters",
+          style: const TextStyle(color: Colors.white38, fontSize: 10),
+        ),
+      ],
+    );
+  }
+}
+
+class _VoteArrow extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final int count;
+  final bool active;
+  final bool busy;
+  final VoidCallback onTap;
+
+  const _VoteArrow({
+    required this.icon,
+    required this.color,
+    required this.count,
+    required this.active,
+    required this.busy,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: busy ? null : onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withValues(alpha: active ? 0.8 : 0.3), width: active ? 1.5 : 0.8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Text('$count', style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// M-map: colored DOT for real OSM infrastructure — the user's scheme:

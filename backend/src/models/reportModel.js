@@ -24,7 +24,10 @@ const VALID_REPORT_TYPES = [
 const VALID_REPORT_STATUSES = ['pending', 'under_investigation', 'verified', 'resolved', 'rejected'];
 const VALID_VERIFICATION_SOURCES = ['pending', 'moderator', 'community_consensus', 'community_rejected'];
 
-const MIN_REPORT_QUORUM = 5;
+// User directive: at least TEN people must support a report before the
+// community consensus can verify it — the 70% (7:3) ratio alone is not
+// enough on tiny vote pools.
+const MIN_REPORT_QUORUM = 10;
 const MAX_REPORT_QUORUM = 25;
 
 function clampQuorum(value) {

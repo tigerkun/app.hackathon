@@ -386,7 +386,7 @@ describe('M1 Backend Hardening (F1-F5, F7, F8, R3)', () => {
       });
       assert.equal(created.status, 201);
       const reportId = created.body.data.id;
-      assert.equal(created.body.data.quorumRequired, 5);
+      assert.equal(created.body.data.quorumRequired, 10);
 
       // Simulate 25 passive authenticated citizens fetching the nearby feed
       for (let i = 0; i < 25; i++) {
@@ -402,12 +402,12 @@ describe('M1 Backend Hardening (F1-F5, F7, F8, R3)', () => {
         assert.equal(feedRes.status, 200);
       }
 
-      // Report's locked quorumRequired must still be 5, so 5 confirms reach 7:3 consensus
+      // Report's locked quorumRequired must still be 10, so 10 confirms reach 7:3 consensus
       const afterLurk = await t.request(`/api/v1/reports/${reportId}`);
       assert.equal(afterLurk.status, 200);
-      assert.equal(afterLurk.body.data.quorumRequired, 5);
+      assert.equal(afterLurk.body.data.quorumRequired, 10);
 
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 10; i++) {
         const voter = await db.findUserById(`usr_f4_lurker_${i}`);
         const login = await t.request('/api/v1/auth/login', {
           method: 'POST',
@@ -419,8 +419,8 @@ describe('M1 Backend Hardening (F1-F5, F7, F8, R3)', () => {
           body: { vote: 'confirm' }
         });
         assert.equal(voteRes.status, 200);
-        assert.equal(voteRes.body.data.quorumRequired, 5);
-        if (i === 4) {
+        assert.equal(voteRes.body.data.quorumRequired, 10);
+        if (i === 9) {
           assert.equal(voteRes.body.data.status, 'verified');
           assert.equal(voteRes.body.data.verificationSource, 'community_consensus');
         }
