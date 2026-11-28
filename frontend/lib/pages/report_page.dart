@@ -78,6 +78,9 @@ class _ReportPageState extends State<ReportPage> {
   static int _localReportSeq = 0;
 
   String selectedType = "Theft";
+  // M-detail: honest incident heading — required, 5-120 chars. A one-liner
+  // "small incident" description alone is no longer accepted.
+  final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _manualLocationController = TextEditingController();
   String _locationTag = "Acquiring GPS location...";
@@ -253,17 +256,30 @@ class _ReportPageState extends State<ReportPage> {
 
   @override
   void dispose() {
+    _titleController.dispose();
     _descriptionController.dispose();
     _manualLocationController.dispose();
     super.dispose();
   }
 
   Future<void> _submitReport() async {
-    final description = _descriptionController.text;
-    if (description.trim().isEmpty) {
+    final title = _titleController.text.trim();
+    if (title.length < 5 || title.length > 120) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Please enter a description for the incident."),
+          content: Text(
+              "Add a clear heading (5-120 characters) — e.g. 'Chain snatching near bus stand'."),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+    final description = _descriptionController.text;
+    if (description.trim().length < 20) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              "Add the full details (at least 20 characters) — what happened, where exactly, who was involved."),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -347,6 +363,7 @@ class _ReportPageState extends State<ReportPage> {
     // 1. Submit to real backend via AuthService
     final backendReport = await authService.submitReport(
       type: selectedType,
+      title: title,
       description: description,
       location: locationPayload,
       latitude: _latitude,
@@ -363,6 +380,7 @@ class _ReportPageState extends State<ReportPage> {
           id: backendReport['id'] as String? ??
               "rep_${DateTime.now().millisecondsSinceEpoch}_${_localReportSeq++}",
           type: selectedType,
+          title: title,
           location: locationPayload,
           description: description,
           time: DateTime.now(),
@@ -571,15 +589,41 @@ class _ReportPageState extends State<ReportPage> {
 
                         const SizedBox(height: 14),
 
-                        /// DESCRIPTION
+                        /// INCIDENT HEADING (M-detail) — required, honest headline
+                        TextField(
+                          controller: _titleController,
+                          maxLength: 120,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            counterText: '',
+                            labelText: "Incident heading *",
+                            labelStyle: const TextStyle(color: Colors.white60),
+                            hintText:
+                            "e.g. Chain snatching near bus stand at 9pm",
+                            hintStyle: const TextStyle(
+                                color: Colors.white38),
+                            filled: true,
+                            fillColor:
+                            Colors.black.withValues(alpha: 0.25),
+                            border: OutlineInputBorder(
+                              borderRadius:
+                              BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        /// FULL DETAILS
                         TextField(
                           controller: _descriptionController,
-                          maxLines: 3,
+                          maxLines: 4,
                           style:
                           const TextStyle(color: Colors.white),
                           decoration: InputDecoration(
                             hintText:
-                            "Describe what happened...",
+                            "Full details — what happened, how many people, exact spot, anything responders should know...",
                             hintStyle: const TextStyle(
                                 color: Colors.white38),
                             filled: true,

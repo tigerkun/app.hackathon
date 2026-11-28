@@ -40,8 +40,15 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // Global sliding window rate limiter
 app.use(globalLimiter);
 
+const path = require('path');
+const fs = require('fs');
 const { trackerHtml } = require('./views/trackerPage');
 const { privacyPolicyHtml } = require('./views/privacyPolicyPage');
+
+// Optional Flutter web build served same-origin (Lighthouse/browser access).
+// Generated via `npm run build:web` (copies frontend/build/web here).
+const webDir = path.join(__dirname, '..', 'public', 'web');
+const hasWebBuild = fs.existsSync(path.join(webDir, 'index.html'));
 
 // Root System Health Check (for Docker, load balancers, and monitoring)
 app.get('/health', (req, res) => {
@@ -106,6 +113,9 @@ app.get('/', (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.status(200).send(trackerHtml);
   }
+  if (hasWebBuild && (req.get('accept') || '').includes('text/html')) {
+    return res.sendFile(path.join(webDir, 'index.html'));
+  }
   res.status(200).json({
     name: 'SafeSphere API Service',
     status: 'operational',
@@ -131,6 +141,17 @@ app.get(['/privacy', '/privacy-policy'], (req, res) => {
 
 // API Version 1
 app.use('/api/v1', apiV1Router);
+
+// Flutter web SPA: static assets + client-side route fallback.
+// Registered after API routes so /api/* 404s stay JSON, not HTML.
+if (hasWebBuild) {
+  app.use(express.static(webDir, { index: false, maxAge: '1h' }));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path === '/ws') return next();
+    if (!(req.get('accept') || '').includes('text/html')) return next();
+    res.sendFile(path.join(webDir, 'index.html'));
+  });
+}
 
 // Centralized Error Handling
 app.use(notFoundHandler);
