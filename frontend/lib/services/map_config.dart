@@ -41,11 +41,33 @@ class SafeSphereMapConfig {
       'https://tiles.openfreemap.org/styles/dark';
 
   /// The vector style, fetched ONCE per app run (Dart statics are lazy — no
-  /// network cost until a map page actually builds). Future completes with
-  /// the parsed Style (theme + providers + sprites); errors surface to the
-  /// FutureBuilder which falls back to raster tiles honestly.
+  /// network cost until a map page actually builds). Retries up to 3 times
+  /// with backoff: emulator/cellular networks sometimes drop the TLS
+  /// handshake on the first attempt. Errors surface to the FutureBuilder
+  /// which falls back to raster tiles honestly.
   static final Future<vmt.Style> vectorStyleFuture =
-      vmt.StyleReader(uri: vectorStyleUri).read();
+      _loadVectorStyleWithRetry();
+
+  static Future<vmt.Style> _loadVectorStyleWithRetry() async {
+    // Widget tests run under fake async: pending network timers trip the
+    // binding's "Timer is still pending" invariant. The raster fallback is
+    // the honest renderer there; production always attempts vectors.
+    if (Platform.environment['FLUTTER_TEST'] == 'true') {
+      throw StateError('FLUTTER_TEST environment — raster fallback');
+    }
+    Object? lastError;
+    for (int attempt = 1; attempt <= 3; attempt++) {
+      try {
+        return await vmt.StyleReader(uri: vectorStyleUri).read();
+      } catch (e) {
+        lastError = e;
+        if (attempt < 3) {
+          await Future<void>.delayed(Duration(seconds: 2 * attempt));
+        }
+      }
+    }
+    throw StateError('vector style unreachable after 3 attempts: $lastError');
+  }
 
   /// Raster tile URL template — the honest FALLBACK layer only.
   /// Used while the vector style loads and whenever it cannot be fetched.

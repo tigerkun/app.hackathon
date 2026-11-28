@@ -163,7 +163,7 @@ describe('Audit fixes — SOS idempotency, guest identity, peer projection', () 
     const report = await t.request('/api/v1/reports', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: { type: 'Theft', description: 'audit gate test', location: 'Test Nagar' }
+      body: { type: 'Theft', title: 'Detailed incident heading for tests', description: 'audit gate test', location: 'Test Nagar' }
     });
     assert.equal(report.status, 403, JSON.stringify(report.body));
     assert.equal(report.body.error.code, 'PHONE_NOT_VERIFIED');
@@ -174,7 +174,7 @@ describe('Audit fixes — SOS idempotency, guest identity, peer projection', () 
     const report2 = await t.request('/api/v1/reports', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
-      body: { type: 'Theft', description: 'audit gate test 2', location: 'Test Nagar' }
+      body: { type: 'Theft', title: 'Detailed incident heading for tests', description: 'audit gate test 2', location: 'Test Nagar' }
     });
     assert.equal(report2.status, 201, JSON.stringify(report2.body));
     const reportId = report2.body.data.id || report2.body.report.id;
@@ -235,7 +235,7 @@ describe('Audit fixes — SOS idempotency, guest identity, peer projection', () 
     const rep = await t.request('/api/v1/reports', {
       method: 'POST',
       headers: { Authorization: `Bearer ${repToken}` },
-      body: { type: 'Theft', description: 'verdict idem', location: 'Test Nagar' }
+      body: { type: 'Theft', title: 'Verdict idempotency check report', description: 'verdict idem', location: 'Test Nagar' }
     });
     assert.equal(rep.status, 201, JSON.stringify(rep.body));
     const rid = rep.body.data.id || rep.body.report.id;

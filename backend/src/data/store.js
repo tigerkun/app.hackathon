@@ -254,6 +254,9 @@ class DataStore {
       this.db.exec("ALTER TABLE reports ADD COLUMN photoUrl TEXT");
     } catch (_) {}
     try {
+      this.db.exec("ALTER TABLE reports ADD COLUMN title TEXT");
+    } catch (_) {}
+    try {
       this.db.exec("ALTER TABLE markers ADD COLUMN status TEXT DEFAULT 'verified'");
     } catch (_) {}
     try {
@@ -1282,6 +1285,7 @@ class DataStore {
     return {
       id: row.id,
       type: row.type,
+      title: row.title ?? null,
       description: row.description,
       location: row.location,
       latitude: row.latitude !== null && row.latitude !== undefined ? Number(row.latitude) : null,
@@ -1353,13 +1357,14 @@ class DataStore {
 
     this.db.prepare(`
       INSERT INTO reports (
-        id, type, description, location, latitude, longitude,
+        id, type, title, description, location, latitude, longitude,
         status, reportedBy, attachments, photoUrl, createdAt, updatedAt,
         expiresAt, upvotes, downvotes, verificationSource, karmaAwarded,
         quorumRequired, karmaDelta, strikeApplied
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         type = excluded.type,
+        title = excluded.title,
         description = excluded.description,
         location = excluded.location,
         latitude = excluded.latitude,
@@ -1381,6 +1386,7 @@ class DataStore {
     `).run(
       report.id,
       report.type ?? '',
+      report.title ?? null,
       report.description ?? '',
       report.location ?? '',
       report.latitude !== undefined && report.latitude !== null ? Number(report.latitude) : null,

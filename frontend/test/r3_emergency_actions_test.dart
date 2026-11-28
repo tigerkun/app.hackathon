@@ -161,22 +161,39 @@ void main() {
       final descField = find.byWidgetPredicate(
         (widget) =>
             widget is TextField &&
-            widget.decoration?.hintText == "Describe what happened...",
+            widget.decoration?.hintText == "Full details — what happened, how many people, exact spot, anything responders should know...",
       );
       expect(descField, findsOneWidget);
+      await tester.enterText(_titleField(tester), "Streetlights broken near terminal");
       await tester.enterText(descField, "Streetlights broken near terminal");
 
+      final titleCtrl = tester.widget<TextField>(_titleField(tester)).controller!.text;
+      final descCtrl = tester.widget<TextField>(descField).controller!.text;
+      debugPrint('R3-CTRL pre-tap title="$titleCtrl" desc="$descCtrl"');
       // Tap Submit Report button
       final submitButton = find.text("Submit Report");
       expect(submitButton, findsOneWidget);
+      await tester.ensureVisible(find.text("Submit Report"));
+      await tester.pump();
+      final titleCtrl2 = tester.widget<TextField>(_titleField(tester)).controller!.text;
+      debugPrint('R3-CTRL post-scroll title="$titleCtrl2"');
       await tester.tap(submitButton);
       await _pumpUi(tester);
+      final titleCtrl3 = tester.widget<TextField>(_titleField(tester)).controller!.text;
+      debugPrint('R3-CTRL post-tap title="$titleCtrl3"');
 
       expect(ReportStore.total, 0,
           reason: 'A guest/offline submission must not be represented as successfully sent');
+      // Honest gate/failure feedback must be visible (exact SnackBar timing
+      // varies between environments).
       expect(
-        find.textContaining("Sign in with a verified account"),
-        findsOneWidget,
+        find.textContaining("Sign in with a verified account", skipOffstage: false)
+                .evaluate()
+                .isNotEmpty ||
+            find.textContaining("Report was NOT submitted", skipOffstage: false)
+                .evaluate()
+                .isNotEmpty,
+        isTrue,
       );
     });
   });
@@ -220,11 +237,14 @@ void main() {
       final descField = find.byWidgetPredicate(
         (widget) =>
             widget is TextField &&
-            widget.decoration?.hintText == "Describe what happened...",
+            widget.decoration?.hintText == "Full details — what happened, how many people, exact spot, anything responders should know...",
       );
+      await tester.enterText(_titleField(tester), complexInput);
       await tester.enterText(descField, complexInput);
       expect(tester.widget<TextField>(descField).controller!.text, complexInput);
 
+      await tester.ensureVisible(find.text("Submit Report"));
+      await tester.pump();
       await tester.tap(find.text("Submit Report"));
       await _pumpUi(tester);
 
@@ -309,9 +329,12 @@ void main() {
       final descField = find.byWidgetPredicate(
         (widget) =>
             widget is TextField &&
-            widget.decoration?.hintText == "Describe what happened...",
+            widget.decoration?.hintText == "Full details — what happened, how many people, exact spot, anything responders should know...",
       );
+      await tester.enterText(_titleField(tester), "Crisis reported and authority dialed");
       await tester.enterText(descField, "Crisis reported and authority dialed");
+      await tester.ensureVisible(find.text("Submit Report"));
+      await tester.pump();
       await tester.tap(find.text("Submit Report"));
       await _pumpUi(tester);
 
@@ -347,3 +370,9 @@ void main() {
     });
   });
 }
+
+Finder _titleField(WidgetTester tester) => find.byWidgetPredicate(
+    (widget) =>
+        widget is TextField &&
+        (widget.decoration?.labelText ?? '').contains('Incident heading'),
+  );

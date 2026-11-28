@@ -111,9 +111,15 @@ class AuthService {
 
   /// Compile-time configurable API base URL.
   /// Pass --dart-define=SAFESPHERE_API_URL=https://<your-render-app>.onrender.com during build.
+  /// DEFAULT: the LIVE Render deployment — so a plain `flutter run` (Android
+  /// Studio, no dart-defines) talks to the real backend instead of failing
+  /// with "can't reach servers". Local development against a manually started
+  /// `node src/server.js` passes:
+  ///   --dart-define=SAFESPHERE_API_URL=http://127.0.0.1:3000
+  /// (resolveBaseUrl still translates 127.0.0.1 → 10.0.2.2 on the emulator).
   static const String apiBaseUrl = String.fromEnvironment(
     'SAFESPHERE_API_URL',
-    defaultValue: 'http://127.0.0.1:3000',
+    defaultValue: 'https://safesphere-backend-c4fs.onrender.com',
   );
 
   /// Resolves the effective base URL, automatically translating local development
@@ -1315,6 +1321,7 @@ class AuthService {
   /// Submits a new incident report to the backend with optional photoBase64 attachment (F5-4).
   Future<Map<String, dynamic>?> submitReport({
     required String type,
+    required String title,
     required String description,
     required String location,
     double? latitude,
@@ -1324,6 +1331,9 @@ class AuthService {
     final token = await storage.getString(keyToken);
     final body = <String, dynamic>{
       'type': type,
+      // M-detail: an honest heading is REQUIRED — the backend rejects
+      // submissions without a 5-120 char title.
+      'title': title,
       'description': description,
       'location': location,
       if (latitude != null) 'latitude': latitude,

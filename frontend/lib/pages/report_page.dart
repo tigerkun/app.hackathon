@@ -472,22 +472,29 @@ class _ReportPageState extends State<ReportPage> {
           Align(
             alignment: Alignment.bottomCenter,
             child: SafeArea(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.only(
-                  left: 14,
-                  right: 14,
-                  top: 14,
-                  bottom: 14 + MediaQuery.of(context).viewInsets.bottom,
+              // M-detail: cap the panel so the growing form (heading + details
+              // + photo) can NEVER cover the top bar / back button on short
+              // viewports — it scrolls within its own bounds instead.
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.7,
                 ),
-                child: GlassContainer(
-                  borderColor: AppColors.amber,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.only(
+                    left: 14,
+                    right: 14,
+                    top: 14,
+                    bottom: 14 + MediaQuery.of(context).viewInsets.bottom,
+                  ),
+                  child: GlassContainer(
+                    borderColor: AppColors.amber,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                         const Text(
                           "Category (Crimes & Infrastructure)",
                           style: TextStyle(
@@ -832,7 +839,8 @@ class _ReportPageState extends State<ReportPage> {
                 ),
               ),
             ),
-          )
+          ),
+        ),
         ],
       ),
     );

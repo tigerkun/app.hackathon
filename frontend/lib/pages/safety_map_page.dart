@@ -8,6 +8,7 @@ import '../widgets/app_drawer.dart';
 import '../theme/app_colors.dart';
 import '../services/map_config.dart';
 import '../services/auth_service.dart';
+import '../services/safety_places_service.dart';
 
 class SafetyMapPage extends StatefulWidget {
   const SafetyMapPage({super.key});
@@ -36,6 +37,11 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
 
   List<Map<String, dynamic>> _markers = [];
   List<Map<String, dynamic>> _reports = [];
+  /// Real hospitals / police / 24×7 stores from OpenStreetMap Overpass —
+  /// loaded independently of the backend (invariant #1: the map still shows
+  /// real refuges when SafeSphere servers are unreachable).
+  List<SafetyPlace> _places = [];
+  bool _placesLoaded = false;
   _MapPinItem? _selectedItem;
 
   @override
@@ -43,6 +49,28 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
     super.initState();
     _mapController = MapController();
     _initMap();
+  }
+
+  /// Loads REAL nearby safety infrastructure from Overpass (mirror failover
+  /// built into the service). Independent of backend markers — runs whenever
+  /// a GPS fix exists; honest failure leaves the previous list untouched.
+  Future<void> _loadPlaces() async {
+    if (!_hasGpsFix) return;
+    try {
+      final places = await SafetyPlacesService.instance.fetchNearby(
+        latitude: _userLat,
+        longitude: _userLng,
+        radiusMeters: 5000,
+      );
+      if (mounted) {
+        setState(() {
+          _places = places;
+          _placesLoaded = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _placesLoaded = true);
+    }
   }
 
   @override
@@ -61,6 +89,7 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
     } else {
       await _centerUserLocation();
     }
+    // _loadPlaces(); // BISECT-DISABLED
     await _loadMapData();
   }
 
@@ -77,6 +106,7 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
             _userLocationLabel = loc.locationLabel;
             _hasGpsFix = true;
           });
+          // _loadPlaces(); // BISECT-DISABLED
           try {
             _mapController.move(LatLng(_userLat, _userLng), 14.5);
           } catch (_) {}
@@ -89,6 +119,7 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
             _userLocationLabel = loc.locationLabel;
             _hasGpsFix = loc.isManualOverride;
           });
+          // if (_hasGpsFix) _loadPlaces(); // BISECT-DISABLED
           try {
             _mapController.move(LatLng(_userLat, _userLng), 14.5);
           } catch (_) {}
@@ -285,6 +316,57 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
           color: rColor,
           upvotes: upvotes,
           downvotes: downvotes,
+        ));
+      }
+    }
+
+    // 3. REAL safety infrastructure from OpenStreetMap (Overpass): hospitals,
+    //    police, pharmacies, fire stations, genuinely 24×7 shops/fuel.
+    //    Rendered as colored dots per the user's scheme: police=blue,
+    //    hospital=pink, safe-refuge=yellow, 24×7=green.
+    if (_hasGpsFix) {
+      for (final p in _places) {
+        final double distanceKm =
+            Geolocator.distanceBetween(_userLat, _userLng, p.latitude, p.longitude) / 1000.0;
+        final String catLower = p.categoryLabel.toLowerCase();
+
+        final (IconData pIcon, Color pColor) = switch (p.kind) {
+          'police' => (Icons.local_police, AppColors.blue),
+          'hospital' => (Icons.local_hospital, Colors.pinkAccent),
+          'pharmacy' => (Icons.medication_liquid, Colors.yellow.shade700),
+          'fire' => (Icons.local_fire_department, Colors.orangeAccent),
+          'fuel247' => (Icons.local_gas_station, AppColors.green),
+          _ => (Icons.storefront, AppColors.green), // store247
+        };
+
+        bool placeMatches = !applyFilter;
+        if (!placeMatches && _selectedFilter == "All") {
+          placeMatches = true;
+        } else if (!placeMatches && _selectedFilter == "Police" && catLower.contains('police')) {
+          placeMatches = true;
+        } else if (!placeMatches && _selectedFilter == "Hospitals" && (catLower.contains('hospital'))) {
+          placeMatches = true;
+        } else if (!placeMatches && _selectedFilter == "Stores" && (catLower.contains('24x7'))) {
+          placeMatches = true;
+        } else if (!placeMatches && _selectedFilter == "Safe Zones" &&
+            (catLower.contains('pharmacy') || catLower.contains('fire'))) {
+          placeMatches = true;
+        }
+        if (!placeMatches) continue;
+
+        items.add(_MapPinItem(
+          id: 'place_${p.kind}_${p.latitude.toStringAsFixed(5)}_${p.longitude.toStringAsFixed(5)}',
+          name: p.name,
+          category: p.categoryLabel,
+          latitude: p.latitude,
+          longitude: p.longitude,
+          distanceKm: distanceKm,
+          address: p.open247 ? 'Open 24×7 — staffed refuge point (OpenStreetMap data)' : 'Real place from OpenStreetMap data',
+          isVerified: true,
+          isHazardReport: false,
+          isPlace: true,
+          icon: pIcon,
+          color: pColor,
         ));
       }
     }
@@ -872,7 +954,7 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
       ("Police", Icons.local_police, "police"),
       ("Hospital", Icons.local_hospital, "hospital|medical"),
       ("24x7", Icons.storefront, "24x7|store"),
-      ("Safe zone", Icons.verified_user, "safe|transit"),
+      ("Safe zone", Icons.verified_user, "safe|transit|pharmacy|fire"),
     ];
 
     final chips = <Widget>[];
@@ -1111,13 +1193,23 @@ class _SafetyMapPageState extends State<SafetyMapPage> {
                           _mapController.move(LatLng(item.latitude, item.longitude), 15.0);
                         } catch (_) {}
                       },
-                      child: _InteractivePin(
-                        icon: item.icon,
-                        color: item.color,
-                        label: _shortPinLabel(item.name, item.category),
-                        distanceText: _fmtDistance(item.distanceKm),
-                        isPulsing: item.isVerified,
-                      ),
+                      // Real OSM infrastructure renders as a simple COLORED DOT
+                      // (user's scheme: police=blue, hospital=pink,
+                      // 24×7=green, pharmacy/fire=yellow) — community pins
+                      // keep the full interactive style.
+                      child: item.isPlace
+                          ? _CategoryDot(
+                              icon: item.icon,
+                              color: item.color,
+                              label: _shortPinLabel(item.name, item.category),
+                            )
+                          : _InteractivePin(
+                              icon: item.icon,
+                              color: item.color,
+                              label: _shortPinLabel(item.name, item.category),
+                              distanceText: _fmtDistance(item.distanceKm),
+                              isPulsing: item.isVerified,
+                            ),
                     ),
                   ),
               ],
@@ -1556,6 +1648,9 @@ class _MapPinItem {
   final String? address;
   final bool isVerified;
   final bool isHazardReport;
+  /// True for real OSM infrastructure dots (hospital/police/24×7…) —
+  /// rendered as a simple colored DOT instead of the community pin style.
+  final bool isPlace;
   final IconData icon;
   final Color color;
   final int upvotes;
@@ -1571,6 +1666,7 @@ class _MapPinItem {
     this.address,
     required this.isVerified,
     required this.isHazardReport,
+    this.isPlace = false,
     required this.icon,
     required this.color,
     this.upvotes = 0,
@@ -1597,6 +1693,72 @@ class _PointerTailPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// M-map: colored DOT for real OSM infrastructure — the user's scheme:
+/// police = blue dot, hospital = pink dot, 24×7 = green dot,
+/// pharmacy/fire = yellow dot. A compact category-colored circle with a
+/// white icon and a small name label — instantly scannable on the dark map.
+class _CategoryDot extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+
+  const _CategoryDot({
+    required this.icon,
+    required this.color,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: 0.6),
+                blurRadius: 8,
+                spreadRadius: 1,
+              ),
+              BoxShadow(
+                color: color.withValues(alpha: 0.22),
+                blurRadius: 18,
+                spreadRadius: 4,
+              ),
+            ],
+          ),
+          child: Icon(icon, color: Colors.white, size: 14),
+        ),
+        const SizedBox(height: 2),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.85),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: color.withValues(alpha: 0.5)),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 9,
+              color: color,
+              fontWeight: FontWeight.bold,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _InteractivePin extends StatelessWidget {

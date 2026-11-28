@@ -315,6 +315,9 @@ void main() {
       expect(backButton, findsOneWidget);
       await tester.tap(backButton);
       await _pumpRouteTransition(tester);
+      debugPrint('BISECT: ReportPage still present: ${find.byType(ReportPage).evaluate().length}');
+      debugPrint('BISECT: HomePage present: ${find.byType(HomePage).evaluate().length}');
+      debugPrint('BISECT: SafetyMapPage present: ${find.byType(SafetyMapPage).evaluate().length}');
       expect(find.byType(CommunityAlertsPage), findsOneWidget);
     });
   });

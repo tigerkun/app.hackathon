@@ -92,7 +92,8 @@ describe('Community Trust System (M2)', () => {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: {
         type: 'Theft',
-        description: 'M2 trust test report',
+        title: 'Detailed incident heading for tests', description: 'M2 trust test report',
+        title: 'Detailed incident heading for tests',
         location: 'test location',
         latitude: 28.61,
         longitude: 77.21,

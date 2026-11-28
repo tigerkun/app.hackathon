@@ -92,7 +92,8 @@ describe('M1 Backend Hardening (F1-F5, F7, F8, R3)', () => {
         headers: { Authorization: `Bearer ${alice.token}` },
         body: {
           type: 'Dark Area',
-          description: 'No lighting near subway exit',
+          title: 'Detailed incident heading for tests', description: 'No lighting near subway exit',
+          title: 'Detailed incident heading for tests',
           location: 'Subway Exit 2',
           latitude: 28.6139,
           longitude: 77.2090
@@ -376,7 +377,8 @@ describe('M1 Backend Hardening (F1-F5, F7, F8, R3)', () => {
         headers: { Authorization: `Bearer ${author.token}` },
         body: {
           type: 'Dark Area',
-          description: 'Streetlight outage',
+          title: 'Detailed incident heading for tests', description: 'Streetlight outage',
+          title: 'Detailed incident heading for tests',
           location: 'CP Circle',
           latitude: 28.6139,
           longitude: 77.2090

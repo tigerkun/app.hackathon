@@ -344,7 +344,20 @@ function create(req, res, next) {
       });
     }
 
-    const { type, description, location, latitude, longitude, attachments, photoUrl } = req.body;
+    const { type, title, description, location, latitude, longitude, attachments, photoUrl } = req.body;
+    // M-detail: an honest heading is required — a one-word or oversized
+    // title is rejected so community threads stay scannable and detailed.
+    const titleStr = (title ?? '').toString().trim();
+    if (titleStr.length < 5 || titleStr.length > 120) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Report heading must be 5-120 characters describing the incident.',
+          details: []
+        }
+      });
+    }
     const reportedBy = req.user.id;
 
     if (latitude !== undefined && latitude !== null && longitude !== undefined && longitude !== null) {
@@ -353,6 +366,7 @@ function create(req, res, next) {
 
     const report = createReport({
       type,
+      title: titleStr,
       description,
       location,
       latitude,

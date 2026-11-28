@@ -232,7 +232,8 @@ describe('User Scenarios: Real-World SafeSphere End-to-End Flows', async () => {
       headers: { Authorization: `Bearer ${token}` },
       body: {
         type: 'hazard',
-        description: 'Large pothole and exposed wiring near pedestrian crossing',
+        title: 'Detailed incident heading for tests', description: 'Large pothole and exposed wiring near pedestrian crossing',
+        title: 'Detailed incident heading for tests',
         location: 'Sector 18 Metro Gate 2',
         latitude: 28.5700,
         longitude: 77.3200,

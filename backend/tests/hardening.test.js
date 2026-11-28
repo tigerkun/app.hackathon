@@ -194,7 +194,8 @@ describe('Hardening Wave', () => {
         headers: { Authorization: `Bearer ${reportToken}` },
         body: {
           type: 'hazard',
-          description: 'bypass attempt',
+          title: 'Detailed incident heading for tests', description: 'bypass attempt',
+          title: 'Detailed incident heading for tests',
           location: 'test',
           photoUrl: 'data:text/html;base64,PGh0bWw+PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0PjwvaHRtbD4='
         }
@@ -207,7 +208,7 @@ describe('Hardening Wave', () => {
       const res = await t.request('/api/v1/reports', {
         method: 'POST',
         headers: { Authorization: `Bearer ${reportToken}` },
-        body: { type: 'hazard', description: 'z'.repeat(2001), location: 'test' }
+        body: { type: 'hazard', title: 'Detailed incident heading for tests', description: 'z'.repeat(2001), location: 'test' }
       });
       assert.equal(res.status, 400);
       assert.ok(res.body.error.details.some(d => d.field === 'description'));
@@ -217,7 +218,7 @@ describe('Hardening Wave', () => {
       const res = await t.request('/api/v1/reports', {
         method: 'POST',
         headers: { Authorization: `Bearer ${reportToken}` },
-        body: { type: 'hazard', description: 'fine', location: 'l'.repeat(201) }
+        body: { type: 'hazard', title: 'Detailed incident heading for tests', description: 'fine', location: 'l'.repeat(201) }
       });
       assert.equal(res.status, 400);
       assert.ok(res.body.error.details.some(d => d.field === 'location'));
@@ -228,7 +229,7 @@ describe('Hardening Wave', () => {
         const res = await t.request('/api/v1/reports', {
           method: 'POST',
           headers: { Authorization: `Bearer ${reportToken}` },
-          body: { type: 'hazard', description: 'coord check', location: 'test', ...coords }
+          body: { type: 'hazard', title: 'Detailed incident heading for tests', description: 'coord check', location: 'test', ...coords }
         });
         assert.equal(res.status, 400, `expected 400 for ${JSON.stringify(coords)}`);
       }
@@ -238,7 +239,7 @@ describe('Hardening Wave', () => {
       const res = await t.request('/api/v1/reports', {
         method: 'POST',
         headers: { Authorization: `Bearer ${reportToken}` },
-        body: { type: 'hazard', description: 'coord ok', location: 'test', latitude: 28.61, longitude: 77.21 }
+        body: { type: 'hazard', title: 'Detailed incident heading for tests', description: 'coord ok', location: 'test', latitude: 28.61, longitude: 77.21 }
       });
       assert.equal(res.status, 201);
     });

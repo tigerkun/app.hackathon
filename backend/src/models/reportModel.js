@@ -36,6 +36,7 @@ function clampQuorum(value) {
 function createReport({
   id = generateReportId(),
   type = 'Other',
+  title = null,
   description,
   location,
   latitude = null,
@@ -56,6 +57,9 @@ function createReport({
   return {
     id,
     type: VALID_REPORT_TYPES.includes(type) ? type : 'Other',
+    // M-detail: incident heading — 5..120 chars when present. Optional at the
+    // API layer (back-compat), REQUIRED in the Flutter report form.
+    title: (title || '').toString().trim().slice(0, 120) || null,
     description: (description || '').trim(),
     location: (location || '').trim(),
     latitude: latitude !== null ? Number(latitude) : null,
@@ -83,6 +87,7 @@ function toSafeReport(report) {
   return {
     id: report.id,
     type: report.type,
+    title: report.title ?? null,
     description: report.description,
     location: report.location,
     latitude: report.latitude ?? null,

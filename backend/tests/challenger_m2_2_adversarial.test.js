@@ -379,7 +379,7 @@ describe('Milestone 2 Adversarial Verification - Server, WebSocket, Reports & Ma
 
       const payload = {
         type: 'Accident',
-        description: 'Road barrier damaged and protruding into lane',
+        title: 'Detailed incident heading for tests', description: 'Road barrier damaged and protruding into lane',
         location: 'Barakhamba Road',
         latitude: 28.629,
         longitude: 77.228
@@ -412,7 +412,7 @@ describe('Milestone 2 Adversarial Verification - Server, WebSocket, Reports & Ma
       const res2 = await apiRequest('/api/v1/reports', {
         method: 'POST',
         headers: { Authorization: `Bearer ${demoToken}` },
-        body: { description: '   ', location: 'Market' }
+        body: { title: 'Detailed incident heading for tests', description: '   ', location: 'Market' }
       });
       assert.equal(res2.status, 400);
 
@@ -420,7 +420,7 @@ describe('Milestone 2 Adversarial Verification - Server, WebSocket, Reports & Ma
       const res3 = await apiRequest('/api/v1/reports', {
         method: 'POST',
         headers: { Authorization: `Bearer ${demoToken}` },
-        body: { description: 'Someone running away' }
+        body: { title: 'Detailed incident heading for tests', description: 'Someone running away' }
       });
       assert.equal(res3.status, 400);
     });
@@ -430,7 +430,8 @@ describe('Milestone 2 Adversarial Verification - Server, WebSocket, Reports & Ma
       const demoToken2 = signAccessToken(demoUser2);
       const payload = {
         type: 'Other',
-        description: "<script>alert('xss')</script> -- \"; DROP TABLE reports; -- 🚨⚠️ सुरक्षित क्षेत्र",
+        title: 'Detailed incident heading for tests', description: "<script>alert('xss')</script> -- \"; DROP TABLE reports; -- 🚨⚠️ सुरक्षित क्षेत्र",
+        title: 'Detailed incident heading for tests',
         location: '🗺️ Locus: 28°37\'48"N 77°13\'01"E — 蓮花寺',
         latitude: 28.5535,
         longitude: 77.2588
@@ -453,6 +454,7 @@ describe('Milestone 2 Adversarial Verification - Server, WebSocket, Reports & Ma
       const demoToken3 = signAccessToken(demoUser3);
       const payload = {
         type: 'UNRECOGNIZED_WEIRD_CATEGORY_123',
+        title: 'Unrecognized category normalization check',
         description: 'Odd sound reported near alleyway',
         location: 'Alley 4'
       };

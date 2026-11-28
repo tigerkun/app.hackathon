@@ -65,7 +65,8 @@ describe('Reddit-Style Community Reporting & Consensus System', () => {
       headers: { Authorization: `Bearer ${author.token}` },
       body: {
         type: 'Dark Area',
-        description: 'Streetlights dead for 200m near underpass',
+        title: 'Detailed incident heading for tests', description: 'Streetlights dead for 200m near underpass',
+        title: 'Detailed incident heading for tests',
         location: 'MG Road Underpass',
         latitude: 28.6139,
         longitude: 77.2090
@@ -81,7 +82,8 @@ describe('Reddit-Style Community Reporting & Consensus System', () => {
       headers: { Authorization: `Bearer ${author.token}` },
       body: {
         type: 'Flooding',
-        description: 'Deep waterlogging blocking left lane',
+        title: 'Detailed incident heading for tests', description: 'Deep waterlogging blocking left lane',
+        title: 'Detailed incident heading for tests',
         location: 'Station Road',
         latitude: 28.6140,
         longitude: 77.2095
@@ -111,6 +113,7 @@ describe('Reddit-Style Community Reporting & Consensus System', () => {
       body: {
         type: 'Road Hazard',
         description: 'Large open manhole unmarked at dusk',
+        title: 'Detailed incident heading for tests',
         location: 'Outer Ring Road',
         latitude: 19.05,
         longitude: 72.83
@@ -167,6 +170,7 @@ describe('Reddit-Style Community Reporting & Consensus System', () => {
       body: {
         type: 'Assault',
         description: 'False alarm test in crowded district',
+        title: 'Detailed incident heading for tests',
         location: 'Indiranagar 100ft',
         latitude: 12.97,
         longitude: 77.64
@@ -211,6 +215,7 @@ describe('Reddit-Style Community Reporting & Consensus System', () => {
       body: {
         type: 'Transit Issue',
         description: 'Bus stop lights flickering and unsafe wait area',
+        title: 'Detailed incident heading for tests',
         location: 'Sector 18 Metro Gate 1',
         latitude: 28.57,
         longitude: 77.32

@@ -58,7 +58,7 @@ describe('SafeSphere Community Safety & Emergency API Tests', () => {
     it('creates a new community hazard report returning 201 Created', async () => {
       const payload = {
         type: 'Theft',
-        description: 'Unattended bag reported near Gate 4',
+        title: 'Detailed incident heading for tests', description: 'Unattended bag reported near Gate 4',
         location: 'Rajiv Chowk Metro Station',
         latitude: 28.6328,
         longitude: 77.2197
@@ -100,6 +100,7 @@ describe('SafeSphere Community Safety & Emergency API Tests', () => {
         body: {
           type: 'Theft',
           description: 'Wallet stolen from café table',
+          title: 'Detailed incident heading for tests',
           location: 'Khan Market',
           latitude: 28.6000,
           longitude: 77.2270

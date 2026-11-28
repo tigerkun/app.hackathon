@@ -709,6 +709,17 @@ class _CommunityAlertsPageState extends State<CommunityAlertsPage> {
                           _buildPhotoThumbnail(photoUrl),
                           const SizedBox(height: 12),
                         ],
+                        if ((report['title'] as String?)?.isNotEmpty == true) ...[
+                          Text(
+                            report['title'] as String,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                height: 1.3),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
                         Text(description, style: const TextStyle(color: Colors.white, fontSize: 15, height: 1.4)),
                         const SizedBox(height: 12),
                         Row(
@@ -1079,6 +1090,16 @@ class _CommunityAlertsPageState extends State<CommunityAlertsPage> {
                 const SizedBox(height: 8),
               ],
 
+              if ((report['title'] as String?)?.isNotEmpty == true) ...[
+                Text(
+                  report['title'] as String,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+              ],
               Text(description, style: const TextStyle(fontSize: 14)),
 
               const SizedBox(height: 8),

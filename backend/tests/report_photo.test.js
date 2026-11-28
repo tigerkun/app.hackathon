@@ -62,7 +62,8 @@ describe('F5-4: Incident Report Photo Attachments', () => {
       headers: m2AuthHeaders,
       body: {
         type: 'Harassment',
-        description: 'Streetlight outage near metro gate 2',
+        title: 'Detailed incident heading for tests', description: 'Streetlight outage near metro gate 2',
+        title: 'Detailed incident heading for tests',
         location: 'Metro Gate 2, Rajiv Chowk',
         photoBase64: `data:image/jpeg;base64,${sampleJpegBase64}`
       }
@@ -85,7 +86,8 @@ describe('F5-4: Incident Report Photo Attachments', () => {
       headers: m2AuthHeaders,
       body: {
         type: 'Accident',
-        description: 'Pothole obstruction',
+        title: 'Detailed incident heading for tests', description: 'Pothole obstruction',
+        title: 'Detailed incident heading for tests',
         location: 'Ring Road exit 4',
         photoBase64: `data:image/png;base64,${samplePngBase64}`
       }
@@ -103,7 +105,8 @@ describe('F5-4: Incident Report Photo Attachments', () => {
       headers: m2AuthHeaders,
       body: {
         type: 'Theft',
-        description: 'Bicycle stolen near library',
+        title: 'Detailed incident heading for tests', description: 'Bicycle stolen near library',
+        title: 'Detailed incident heading for tests',
         location: 'Central Library gate',
         photoBase64: sampleJpegBase64
       }
@@ -127,7 +130,8 @@ describe('F5-4: Incident Report Photo Attachments', () => {
       headers: m2AuthHeaders,
       body: {
         type: 'Theft',
-        description: 'Test oversize photo',
+        title: 'Detailed incident heading for tests', description: 'Test oversize photo',
+        title: 'Detailed incident heading for tests',
         location: 'Connaught Place',
         photoBase64: `data:image/jpeg;base64,${oversizedBase64}`
       }
@@ -148,7 +152,8 @@ describe('F5-4: Incident Report Photo Attachments', () => {
       headers: m2AuthHeaders,
       body: {
         type: 'Suspicious',
-        description: 'Test invalid mime',
+        title: 'Detailed incident heading for tests', description: 'Test invalid mime',
+        title: 'Detailed incident heading for tests',
         location: 'Connaught Place',
         photoBase64: `data:image/jpeg;base64,${textBase64}`
       }
@@ -168,7 +173,8 @@ describe('F5-4: Incident Report Photo Attachments', () => {
       headers: m2AuthHeaders,
       body: {
         type: 'Other',
-        description: 'Report without any photo',
+        title: 'Detailed incident heading for tests', description: 'Report without any photo',
+        title: 'Detailed incident heading for tests',
         location: 'Connaught Place'
       }
     });
