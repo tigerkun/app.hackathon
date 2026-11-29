@@ -20,6 +20,17 @@
 	<string>SafeSphere needs your location to protect your journey and share distress alerts.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>SafeSphere uses Face ID to authenticate and secure emergency access.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>SafeSphere uses the camera so you can attach photo evidence to incident reports.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>SafeSphere lets you attach photos from your library as evidence in incident reports.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SafeSphere does not record audio; this is only requested if the camera is used for video.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>fetch</string>
+	</array>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>
