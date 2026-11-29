@@ -427,10 +427,11 @@ void main() {
         expect(auth.lastVoteError, 'Account banned from voting');
 
         // 3. fetchReportCommentsDetailed & backward-compatible fetchReportComments
+        // Perf contract: a 404 on comments is treated as an empty list (NOT a
+        // failure) so callers never retry-storm a gone report.
         final c404 = await auth.fetchReportComments('rep_404');
         expect(c404, isEmpty);
-        expect(auth.commentsFetchFailed, isTrue);
-        expect(auth.lastCommentError, 'Report not found');
+        expect(auth.commentsFetchFailed, isFalse);
 
         final cOk = await auth.fetchReportComments('rep_ok');
         expect(cOk.length, 1);

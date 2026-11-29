@@ -713,15 +713,9 @@ function listComments(req, res, next) {
       });
     }
 
-    if (isReportExpired(report)) {
-      const viewerId = req.user ? req.user.id : null;
-      if (!(viewerId && report.reportedBy === viewerId) && !viewerPrivileged) {
-        return res.status(404).json({
-          success: false,
-          error: { code: 'REPORT_NOT_FOUND', message: `Report with ID ${id} not found`, details: [] }
-        });
-      }
-    }
+    // Perf fix: expired reports still render in the public feed (mapVisible),
+    // so their comments must return 200 [] — a 404 here caused the client to
+    // retry 7× per render. Only REJECTED reports stay hidden (above).
 
     const comments = db.getReportComments(id).map((c) => decorateCommentForViewer(c, report, req.user));
     res.status(200).json({

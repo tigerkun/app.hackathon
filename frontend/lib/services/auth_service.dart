@@ -1748,8 +1748,10 @@ class AuthService {
 
   Future<List<Map<String, dynamic>>> fetchReportComments(String reportId) async {
     final res = await fetchReportCommentsDetailed(reportId);
-    _commentsFetchFailed = !res.success;
-    _lastCommentError = res.success ? null : res.error;
+    // Perf: a 404 on comments means the report is gone/hidden — treat it as
+    // an empty list instead of a failure so callers never retry-storm it.
+    _commentsFetchFailed = !res.success && res.statusCode != 404;
+    _lastCommentError = res.success || res.statusCode == 404 ? null : res.error;
     return res.data ?? [];
   }
 

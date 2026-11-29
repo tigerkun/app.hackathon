@@ -82,7 +82,9 @@ class GestureService {
 
   void _initShakeDetection() {
     try {
-      _accelerometerSub = accelerometerEventStream().listen(
+      _accelerometerSub = accelerometerEventStream(
+          samplingPeriod: SensorInterval.normalInterval, // 200ms — throttled per perf audit
+        ).listen(
         (AccelerometerEvent event) {
           final authState = AuthState();
           if (!authState.emergencyGesturesEnabled) return;
