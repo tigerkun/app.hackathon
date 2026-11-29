@@ -3,6 +3,9 @@
  * Boots HTTP server and real-time WebSocket server for live SOS telemetry and broadcasts.
  */
 
+// Load environment variables from .env (gitignored) before any other modules
+require('dotenv').config();
+
 const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');
 const { app } = require('./app');
