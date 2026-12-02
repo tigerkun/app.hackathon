@@ -37,6 +37,34 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// M-sec: baseline security headers (Lighthouse Best Practices).
+// CSP allows the Flutter web build (wasm + inline bootstrap) and the tracker
+// page (inline styles/scripts); HSTS only over HTTPS; COOP/XFO isolate and
+// block clickjacking. API JSON responses are unaffected functionally.
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (req.secure || req.get('x-forwarded-proto') === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; " +
+    "style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data: https://*.openstreetmap.org https://*.carto.com https://*.openfreemap.org; " +
+    "connect-src 'self' https://*.openfreemap.org https://*.overpass-api.de https://overpass.kumi.systems https://overpass.osm.ch https://tile.openstreetmap.org https://api.maptiler.com; " +
+    "font-src 'self' data:; " +
+    "worker-src 'self' blob:; " +
+    "frame-ancestors 'none'; " +
+    "base-uri 'self'; " +
+    "form-action 'self'"
+  );
+  next();
+});
+
 // Global sliding window rate limiter
 app.use(globalLimiter);
 

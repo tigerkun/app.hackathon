@@ -3,6 +3,17 @@
  * Boots Express on ephemeral port (0) for zero-port-collision isolated integration testing.
  */
 
+// Test isolation: never inherit REAL provider credentials from the dev .env —
+// suites that exercise dispatch set their own keys per-test (email_gateway).
+// Without this, configured providers make tests send real emails and devOtp
+// never surfaces, breaking the deterministic dev-fallback contract.
+// NOTE: assign '' (not delete) — config's dotenv load skips keys already
+// present in process.env, so empty strings survive; deletes would be re-filled.
+process.env.BREVO_API_KEY = '';
+process.env.BREVO_SENDER_EMAIL = '';
+process.env.RESEND_API_KEY = '';
+process.env.OTP_FROM_EMAIL = '';
+
 const http = require('http');
 const { app } = require('../../src/app');
 const { db } = require('../../src/data/store');
