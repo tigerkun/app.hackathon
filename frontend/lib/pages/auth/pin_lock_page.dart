@@ -6,7 +6,8 @@ import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 
 class PinLockPage extends StatefulWidget {
-  const PinLockPage({super.key});
+  final AuthService? authService;
+  const PinLockPage({super.key, this.authService});
 
   @override
   State<PinLockPage> createState() => _PinLockPageState();
@@ -115,7 +116,7 @@ class _PinLockPageState extends State<PinLockPage>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => const _ForgotPinSheet(),
+      builder: (ctx) => _ForgotPinSheet(authService: widget.authService),
     );
     if (reset == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -371,12 +372,12 @@ class _PinLockPageState extends State<PinLockPage>
                           '',
                           icon: Icons.fingerprint,
                           onTap: () async {
+                            final nav = Navigator.of(context);
                             final authState = AuthState();
                             final success = await authState.unlockBiometrics();
                             if (!mounted) return;
                             if (success) {
-                              Navigator.pushReplacementNamed(
-                                context,
+                              nav.pushReplacementNamed(
                                 authState.isAuthenticated
                                     ? AppRoutes.home
                                     : AppRoutes.login,
@@ -471,7 +472,8 @@ class _PinLockPageState extends State<PinLockPage>
 /// M1.6b: Forgot-PIN recovery sheet — OTP to the registered phone, then a new
 /// PIN. Honest failures surface as inline errors; no fabricated success.
 class _ForgotPinSheet extends StatefulWidget {
-  const _ForgotPinSheet();
+  final AuthService? authService;
+  const _ForgotPinSheet({this.authService});
 
   @override
   State<_ForgotPinSheet> createState() => _ForgotPinSheetState();
@@ -514,7 +516,8 @@ class _ForgotPinSheetState extends State<_ForgotPinSheet> {
       _isBusy = true;
       _error = null;
     });
-    final res = await AuthService.instance.sendOtp(phone, purpose: 'pin_reset');
+    final auth = widget.authService ?? AuthService.instance;
+    final res = await auth.sendOtp(phone, purpose: 'pin_reset');
     if (!mounted) return;
     setState(() {
       _isBusy = false;
@@ -541,7 +544,8 @@ class _ForgotPinSheetState extends State<_ForgotPinSheet> {
       _isBusy = true;
       _error = null;
     });
-    final ok = await AuthService.instance.resetPin(
+    final auth = widget.authService ?? AuthService.instance;
+    final ok = await auth.resetPin(
       phone: phone,
       otp: otp,
       newPin: newPin,
@@ -552,13 +556,13 @@ class _ForgotPinSheetState extends State<_ForgotPinSheet> {
       // Backend revoked all sessions during the reset — wipe the dead local
       // tokens and install the NEW PIN so the keypad verifies what the user
       // just chose (previously the old local PIN still unlocked).
-      await AuthService.instance.applyPinReset(newPin);
+      await auth.applyPinReset(newPin);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } else {
       setState(() {
         _error =
-            AuthService.instance.lastPinResetError ??
+            auth.lastPinResetError ??
             'Reset failed. Check the OTP and PIN (4-6 digits), then retry.';
       });
     }

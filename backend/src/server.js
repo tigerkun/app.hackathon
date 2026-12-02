@@ -4,7 +4,11 @@
  */
 
 // Load environment variables from .env (gitignored) before any other modules
-require('dotenv').config();
+// when running outside automated tests (prevents developer .env DB_PATH/API keys
+// from polluting parallel in-memory test runs).
+if (process.env.NODE_ENV !== 'test' && !process.env.NODE_TEST_CONTEXT) {
+  require('dotenv').config();
+}
 
 const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');

@@ -14,7 +14,8 @@ import '../widgets/glass_container.dart';
 import '../theme/app_colors.dart';
 
 class ReportPage extends StatefulWidget {
-  const ReportPage({super.key});
+  final AuthService? authService;
+  const ReportPage({super.key, this.authService});
 
   /// Detects supported image MIME subtype ('jpeg' or 'png') from magic bytes.
   static String? detectImageMime(Uint8List bytes) {
@@ -288,7 +289,7 @@ class _ReportPageState extends State<ReportPage> {
 
     // M2.1: community reports require an authenticated account — guests get
     // an honest sign-in gate instead of a fabricated submission.
-    final authService = AuthService.instance;
+    final authService = widget.authService ?? AuthService.instance;
     if (!authService.isAuthenticated) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -317,8 +318,9 @@ class _ReportPageState extends State<ReportPage> {
     if (authService.currentUser!.aadhaarLinked == false && !_aadhaarPrompted) {
       _aadhaarPrompted = true;
       final linked = await _showAadhaarConsentDialog();
+      if (!mounted) return;
       if (linked == null) return; // user cancelled — abort submission
-      if (linked && mounted) {
+      if (linked) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -509,7 +511,10 @@ class _ReportPageState extends State<ReportPage> {
                           style: TextStyle(color: AppColors.teal, fontSize: 11),
                         ),
                         if (AuthState().isBanned ||
-                            AuthService.instance.currentUser?.banned == true) ...[
+                            (widget.authService ?? AuthService.instance)
+                                    .currentUser
+                                    ?.banned ==
+                                true) ...[
                           const SizedBox(height: 10),
                           Container(
                             padding: const EdgeInsets.all(10),
@@ -543,7 +548,7 @@ class _ReportPageState extends State<ReportPage> {
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: incidents.length,
-                            separatorBuilder: (_, __) => const SizedBox(width: 8),
+                            separatorBuilder: (_, _) => const SizedBox(width: 8),
                             itemBuilder: (context, index) {
                               final item = incidents[index];
                               final bool active = selectedType == item["label"];
@@ -926,8 +931,10 @@ class _ReportPageState extends State<ReportPage> {
                         isLinking = true;
                         inlineError = null;
                       });
+                      final authService =
+                          widget.authService ?? AuthService.instance;
                       final ok =
-                          await AuthService.instance.linkAadhaarLast4(last4);
+                          await authService.linkAadhaarLast4(last4);
                       if (!ctx.mounted) return;
                       if (ok) {
                         AuthState().syncUserFromService();
@@ -935,7 +942,7 @@ class _ReportPageState extends State<ReportPage> {
                       } else {
                         setDialogState(() {
                           isLinking = false;
-                          inlineError = AuthService.instance.lastAadhaarError ??
+                          inlineError = authService.lastAadhaarError ??
                               "Could not link verification digits. Retry or choose Skip.";
                         });
                       }

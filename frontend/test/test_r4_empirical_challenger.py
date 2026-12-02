@@ -70,6 +70,7 @@ EXPECTED_LIB_FILES = {
     "lib/services/map_config.dart",
     "lib/services/movement_analyzer.dart",
     "lib/services/quick_access_service.dart",
+    "lib/services/safety_places_service.dart",
     "lib/services/storage_service.dart",
     "lib/theme/app_colors.dart",
     "lib/theme/app_theme.dart",
@@ -108,7 +109,7 @@ class TestReachabilityAndImports(unittest.TestCase):
             EXPECTED_LIB_FILES,
             f"lib/ file inventory mismatch!\nUnexpected: {rel_files - EXPECTED_LIB_FILES}\nMissing: {EXPECTED_LIB_FILES - rel_files}",
         )
-        self.assertEqual(len(dart_files), 42, f"Expected exactly 42 Dart files in lib/, found {len(dart_files)}")
+        self.assertEqual(len(dart_files), 43, f"Expected exactly 43 Dart files in lib/, found {len(dart_files)}")
 
     def test_no_zero_byte_files(self):
         dart_files = get_all_dart_files(LIB_DIR)
@@ -215,6 +216,7 @@ class TestReachabilityAndImports(unittest.TestCase):
             "services/map_config.dart",
             "services/movement_analyzer.dart",
             "services/quick_access_service.dart",
+            "services/safety_places_service.dart",
             "services/storage_service.dart",
             "theme/app_theme.dart",
             "theme/app_colors.dart",

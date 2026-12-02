@@ -811,4 +811,26 @@ describe('M1 Backend Hardening (F1-F5, F7, F8, R3)', () => {
       assert.equal(bannedShare.body.success, true);
     });
   });
+
+  describe('F7: Test runner isolation from developer .env', () => {
+    it('requiring server.js under test mode keeps :memory: DB and does not load .env DB_PATH', () => {
+      const { execFileSync } = require('child_process');
+      const path = require('path');
+      const backendDir = path.resolve(__dirname, '..');
+      const cleanEnv = { ...process.env, NODE_ENV: 'test' };
+      delete cleanEnv.DB_PATH;
+      delete cleanEnv.NODE_TEST_CONTEXT;
+
+      const out = execFileSync(
+        process.execPath,
+        [
+          '-e',
+          'require("./src/server"); const { db } = require("./src/data/store"); console.log(JSON.stringify({ dbPath: db.dbPath })); process.exit(0);'
+        ],
+        { cwd: backendDir, env: cleanEnv, encoding: 'utf8', timeout: 10000 }
+      );
+      const parsed = JSON.parse(out.trim().split(/\r?\n/).pop());
+      assert.equal(parsed.dbPath, ':memory:');
+    });
+  });
 });

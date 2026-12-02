@@ -638,8 +638,8 @@ class TestMilestone4EmpiricalChallenger(unittest.TestCase):
         self.assertIn("import '../models/report_model.dart';", self.report_code)
 
         # 2. Validation
-        self.assertIn("if (description.trim().isEmpty)", self.report_code)
-        self.assertIn("Please enter a description for the incident.", self.report_code)
+        self.assertIn("if (description.trim().length < 20)", self.report_code)
+        self.assertIn("Add the full details (at least 20 characters)", self.report_code)
         self.assertIn("Colors.redAccent", self.report_code)
 
         # 3. Backend submit + local cache persistence

@@ -93,6 +93,7 @@ repositories via built-in `node:sqlite` with instant `reset()` for tests).
 
 - Responses use the envelope `{ success: boolean, data?, error?: { code, message, details } }`.
 - Production CORS accepts comma-separated exact origins from `CORS_ORIGIN`; `*` is ignored in production and missing Origin headers remain valid for native clients. Public SOS and location mutations have dedicated per-IP limits in addition to the global limiter.
+- Baseline security headers on every response (`app.js`): CSP (self + inline/wasm for Flutter web, allowlisted tile/overpass hosts), HSTS over HTTPS, XFO DENY, COOP same-origin, nosniff, strict-origin referrer. Test isolation (`tests/helpers/testApp.js`): provider env keys (BREVO/RESEND) are blanked so suites never send real emails and devOtp stays deterministic; dispatch suites set their own keys per-test.
 - Storage: SQLite database driven by Node.js built-in `node:sqlite`
   (`DatabaseSync`). Synchronous execution model matches repository API.
   - Location: `backend/data/safesphere.db` by default in development/production,

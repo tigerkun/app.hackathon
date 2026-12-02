@@ -535,15 +535,12 @@ void main() {
         expect(find.text('Showing all areas until location is set', skipOffstage: false), findsWidgets);
         expect(find.text('DEVICE LOCATION'), findsNothing);
 
-        // Also confirm AuthService.fetchReports(latitude: null, longitude: null) omits coords
-        await tester.runAsync(() async {
-          await auth.fetchReports(limit: 10, latitude: null, longitude: null, radiusKm: null);
-          await Future<void>.delayed(const Duration(milliseconds: 300));
-        });
         expect(recordedQueries, isNotEmpty);
-        expect(recordedQueries.last.containsKey('latitude'), isFalse);
-        expect(recordedQueries.last.containsKey('longitude'), isFalse);
-        expect(recordedQueries.last.containsKey('radiusKm'), isFalse);
+        for (final q in recordedQueries) {
+          expect(q.containsKey('latitude'), isFalse);
+          expect(q.containsKey('longitude'), isFalse);
+          expect(q.containsKey('radiusKm'), isFalse);
+        }
       }, _PassthroughHttpOverrides());
     });
 
@@ -721,6 +718,69 @@ void main() {
 
       expect(find.text('Enter your 10-digit registered mobile number.'), findsOneWidget);
     });
+
+    testWidgets(
+        'PinLockPage Forgot-PIN sheet prepends +91, passes purpose pin_reset, and surfaces server error',
+        (WidgetTester tester) async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final List<Map<String, dynamic>> otpRequests = [];
+        late HttpServer server;
+        Completer<void>? reqHandled;
+        await tester.runAsync(() async {
+          server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+          server.listen((req) async {
+            final raw = await utf8.decoder.bind(req).join();
+            final body = raw.isNotEmpty
+                ? jsonDecode(raw) as Map<String, dynamic>
+                : <String, dynamic>{};
+            otpRequests.add({'path': req.uri.path, 'body': body});
+            req.response.headers.contentType = ContentType.json;
+            req.response.statusCode = 429;
+            req.response.write(jsonEncode({
+              'success': false,
+              'error': {'code': 'RATE_LIMITED', 'message': 'Wait 60s before retry'},
+            }));
+            await req.response.close();
+            if (reqHandled != null && !reqHandled!.isCompleted) {
+              reqHandled!.complete();
+            }
+          });
+        });
+        addTearDown(() => tester.runAsync(() => server.close(force: true)));
+
+        final auth = AuthService(
+          baseUrl: 'http://127.0.0.1:${server.port}',
+          storage: _InMemoryStorage(),
+        );
+
+        await tester.pumpWidget(MaterialApp(home: PinLockPage(authService: auth)));
+        await tester.pump();
+
+        await tester.ensureVisible(find.text('Forgot PIN?'));
+        await tester.pump();
+        await tester.tap(find.text('Forgot PIN?'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final phoneField = find.byType(TextField).first;
+        await tester.enterText(phoneField, '9876543210');
+        reqHandled = Completer<void>();
+        await tester.tap(find.text('Send OTP'));
+        await tester.pump();
+        await tester.runAsync(() async {
+          await reqHandled!.future.timeout(const Duration(seconds: 5));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pump();
+
+        expect(otpRequests.length, 1);
+        expect(otpRequests.first['path'], '/api/v1/auth/otp/send');
+        expect(otpRequests.first['body']['phone'], '+919876543210');
+        expect(otpRequests.first['body']['purpose'], 'pin_reset');
+        expect(find.text('Wait 60s before retry'), findsOneWidget);
+        expect(find.text('OTP sent ✓'), findsNothing);
+      }, _PassthroughHttpOverrides());
+    });
   });
 
   group('M2.6 ReportPage Photo Downscaling, Magic Bytes & Ban Banner', () {
@@ -790,6 +850,132 @@ void main() {
         find.textContaining('Account restricted from community reports'),
         findsOneWidget,
       );
+    });
+
+    testWidgets(
+        'ReportPage Aadhaar link failure surfaces honest error without acting like Skip or marking aadhaarLinked',
+        (WidgetTester tester) async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        int reportPostCount = 0;
+        late HttpServer server;
+        Completer<void>? aadhaarHandled;
+        await tester.runAsync(() async {
+          server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+          server.listen((req) async {
+            final raw = await utf8.decoder.bind(req).join();
+            final body = raw.isNotEmpty
+                ? jsonDecode(raw) as Map<String, dynamic>
+                : <String, dynamic>{};
+            req.response.headers.contentType = ContentType.json;
+            if (req.method == 'GET' && req.uri.path == '/api/v1/auth/me') {
+              req.response.statusCode = 200;
+              req.response.write(jsonEncode({
+                'success': true,
+                'user': {
+                  'id': 'u_rep',
+                  'name': 'Reporter',
+                  'email': 'rep@example.com',
+                  'phone': '+919876543210',
+                  'aadhaarLinked': false,
+                  'banned': false,
+                },
+              }));
+            } else if (req.method == 'POST' && req.uri.path == '/api/v1/auth/aadhaar/link') {
+              if (body['aadhaarLast4'] == '1234') {
+                req.response.statusCode = 200;
+                req.response.write(jsonEncode({
+                  'success': true,
+                  'data': {'aadhaarLinked': true},
+                }));
+              } else {
+                req.response.statusCode = 400;
+                req.response.write(jsonEncode({
+                  'success': false,
+                  'error': {
+                    'code': 'INVALID_AADHAAR',
+                    'message': 'Invalid Aadhaar verification digits',
+                  },
+                }));
+              }
+              if (aadhaarHandled != null && !aadhaarHandled!.isCompleted) {
+                aadhaarHandled!.complete();
+              }
+            } else if (req.method == 'POST' && req.uri.path == '/api/v1/reports') {
+              reportPostCount++;
+              req.response.statusCode = 201;
+              req.response.write(jsonEncode({
+                'success': true,
+                'data': {'id': 'rep_created_1'},
+              }));
+            } else {
+              req.response.statusCode = 404;
+              req.response.write(jsonEncode({'success': false}));
+            }
+            await req.response.close();
+          });
+        });
+        addTearDown(() => tester.runAsync(() => server.close(force: true)));
+
+        fakeGeolocator.serviceEnabled = false;
+        fakeGeolocator.permission = LocationPermission.denied;
+        final storage = _InMemoryStorage();
+        await storage.setString(AuthService.keyToken, 'tok_rep');
+        final auth = AuthService(
+          baseUrl: 'http://127.0.0.1:${server.port}',
+          storage: storage,
+        );
+        await tester.runAsync(() => auth.getProfile());
+        AuthState(authService: auth);
+        expect(auth.currentUser?.aadhaarLinked, isFalse);
+
+        await tester.pumpWidget(MaterialApp(home: ReportPage(authService: auth)));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        final fields = find.byType(TextField);
+        await tester.enterText(fields.at(0), 'Broken streetlight near main gate');
+        await tester.enterText(
+          fields.at(1),
+          'Multiple streetlights have been out along the service road for three nights.',
+        );
+        await tester.enterText(fields.at(2), 'Main Bus Stand Gate 2');
+
+        await tester.ensureVisible(find.text('Submit Report'));
+        await tester.pump();
+        await tester.tap(find.text('Submit Report'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+
+        expect(find.text('Prevent fake reports'), findsOneWidget);
+
+        // Failing Aadhaar link must stay in dialog, show honest error, NOT act like Skip
+        final dialogField = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(dialogField, '9999');
+        aadhaarHandled = Completer<void>();
+        await tester.tap(find.text('Link & continue'));
+        await tester.pump();
+        await tester.runAsync(() async {
+          await aadhaarHandled!.future.timeout(const Duration(seconds: 5));
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pump();
+
+        expect(find.text('Prevent fake reports'), findsOneWidget);
+        expect(find.text('Invalid Aadhaar verification digits'), findsOneWidget);
+        expect(auth.currentUser?.aadhaarLinked, isFalse);
+        expect(reportPostCount, 0);
+
+        // Cancel report aborts cleanly and drains dialog controller dispose timer
+        await tester.tap(find.text('Cancel report'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(reportPostCount, 0);
+        expect(auth.currentUser?.aadhaarLinked, isFalse);
+        expect(tester.takeException(), isNull);
+      }, _PassthroughHttpOverrides());
     });
   });
 }

@@ -345,8 +345,8 @@ class TestFileSystemPruningAndLayout(unittest.TestCase):
 
         self.assertEqual(
             len(all_dart_files),
-            42,
-            f"Expected exactly 42 active Dart files in lib/, found {len(all_dart_files)}: {sorted(all_dart_files)}"
+            43,
+            f"Expected exactly 43 active Dart files in lib/, found {len(all_dart_files)}: {sorted(all_dart_files)}"
         )
 
 
